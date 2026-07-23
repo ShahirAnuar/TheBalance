@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Balance - Interactive Storybook</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Lora:ital,wght@0,400;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Lora', 'Georgia', 'serif'],
+            display: ['Cinzel', 'serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            parchment: {
+              50: '#fffdfa',
+              100: '#fcf8ef',
+              200: '#f6ede0',
+              300: '#eddcc5',
+              800: '#3a3226',
+              900: '#241f18',
+            },
+            amberGold: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309',
+            },
+            deepNavy: '#111827',
+            nightBg: '#0b1120',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f6ede0; }
+    ::-webkit-scrollbar-thumb { background: #d97706; border-radius: 4px; }
+
+    .paper-shadow {
+      box-shadow: 0 12px 35px -5px rgba(0, 0, 0, 0.25), 0 0 8px rgba(0, 0, 0, 0.1);
+    }
+    .book-spine-shadow {
+      background: linear-gradient(to right, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.05) 5%, rgba(0,0,0,0) 15%, rgba(0,0,0,0) 85%, rgba(0,0,0,0.05) 95%, rgba(0,0,0,0.2) 100%);
+    }
+    .page-turn-anim {
+      animation: fadeInPage 0.4s ease-out forwards;
+    }
+    @keyframes fadeInPage {
+      from { opacity: 0.25; transform: scale(0.992); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .chapter-img-container img {
+      transition: transform 0.3s ease;
+    }
+    .chapter-img-container:hover img {
+      transform: scale(1.015);
+    }
+  </style>
+</head>
+<body class="bg-nightBg text-slate-800 font-sans min-h-screen flex flex-col justify-between select-none overflow-x-hidden">
+
+  <header class="bg-slate-900/90 backdrop-blur-md border-b border-amber-900/30 text-amber-100 px-4 py-3 sticky top-0 z-40 shadow-lg">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      
+      <!-- Brand & Book Title -->
+      <div class="flex items-center gap-3">
+        <button id="gridBtn" onclick="toggleGridModal()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 transition" title="Table of Contents">
+          <i data-lucide="grid"></i>
+        </button>
+        <div>
+          <h1 class="font-display font-bold text-lg md:text-xl tracking-wide text-amber-200">THE BALANCE</h1>
+          <p class="text-xs text-amber-400/80 font-serif hidden sm:block">By Shahir Anuar • Interactive Audio Storybook</p>
+        </div>
+      </div>
+
+      <!-- Center Narration Controls -->
+      <div class="flex items-center gap-2 bg-slate-800/90 border border-amber-500/20 px-3 py-1.5 rounded-full shadow-inner">
+        <button id="playAudioBtn" onclick="toggleAudioNarration()" class="flex items-center gap-2 bg-amber-600 hover:bg-amber-500 text-slate-950 font-semibold px-3 py-1 rounded-full text-xs transition shadow">
+          <i data-lucide="play" id="playIcon" class="w-4 h-4 fill-current"></i>
+          <span id="audioStatusText">Listen</span>
+        </button>
+
+        <div class="h-4 w-px bg-slate-700 mx-1"></div>
+
+        <!-- Narrator badge -->
+        <span class="text-xs text-amber-300/80 flex items-center gap-1 hidden md:flex" title="Narrated by author Shahir Anuar">
+          <i data-lucide="mic" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>Voice: <strong class="text-amber-200">@shahiranuar</strong></span>
+        </span>
+
+        <!-- Audio Settings Toggle -->
+        <button onclick="toggleAudioSettingsModal()" class="text-amber-400 hover:text-amber-200 p-1" title="Audio Settings">
+          <i data-lucide="settings-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Right Controls: View Mode & Sound -->
+      <div class="flex items-center gap-2">
+        <button id="bgMusicBtn" onclick="toggleBgMusic()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-amber-300 transition" title="Toggle Calming Ambient Sound">
+          <i data-lucide="music-2" id="bgMusicIcon" class="w-5 h-5 opacity-60"></i>
+        </button>
+
+        <button id="spreadModeBtn" onclick="toggleBookSpread()" class="hidden md:flex p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 transition" title="Toggle 2-Page Book Spread">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto p-2 sm:p-4 md:p-6 flex items-center justify-center relative">
+
+    <!-- Previous Page Arrow Button (Desktop Side) -->
+    <button onclick="prevPage()" class="hidden md:flex absolute left-2 lg:left-4 z-20 p-3 rounded-full bg-slate-800/80 hover:bg-amber-600 text-amber-200 hover:text-slate-950 transition shadow-2xl border border-amber-500/20 backdrop-blur-md transform hover:-translate-x-1" title="Previous Page">
+      <i data-lucide="chevron-left" class="w-6 h-6"></i>
+    </button>
+
+    <!-- BOOK STAGE -->
+    <div id="bookContainer" class="w-full max-w-5xl transition-all duration-300 flex justify-center">
+      
+      <!-- Realistic Book Cover & Pages Container -->
+      <div id="bookSpread" class="w-full bg-parchment-100 rounded-2xl border-4 border-amber-900/40 paper-shadow overflow-hidden min-h-[550px] md:min-h-[620px] flex flex-col md:flex-row relative">
+        
+        <!-- Book Central Spine Effect (Spread View) -->
+        <div id="bookSpine" class="hidden md:block absolute inset-y-0 left-1/2 -translate-x-1/2 w-12 z-20 book-spine-shadow pointer-events-none"></div>
+
+        <!-- LEFT PAGE CONTAINER -->
+        <div id="leftPage" class="flex-1 p-4 sm:p-6 md:p-8 flex flex-col justify-between bg-parchment-50 border-b md:border-b-0 md:border-r border-amber-900/10 relative overflow-y-auto max-h-[72vh] md:max-h-[80vh]">
+          <!-- Content dynamically rendered -->
+        </div>
+
+        <!-- RIGHT PAGE CONTAINER -->
+        <div id="rightPage" class="flex-1 p-4 sm:p-6 md:p-8 flex flex-col justify-between bg-parchment-100 relative overflow-y-auto max-h-[72vh] md:max-h-[80vh]">
+          <!-- Content dynamically rendered -->
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Next Page Arrow Button (Desktop Side) -->
+    <button onclick="nextPage()" class="hidden md:flex absolute right-2 lg:right-4 z-20 p-3 rounded-full bg-slate-800/80 hover:bg-amber-600 text-amber-200 hover:text-slate-950 transition shadow-2xl border border-amber-500/20 backdrop-blur-md transform hover:translate-x-1" title="Next Page">
+      <i data-lucide="chevron-right" class="w-6 h-6"></i>
+    </button>
+
+  </main>
+
+  <footer class="bg-slate-900/95 border-t border-amber-900/30 text-amber-100 px-4 py-3 sticky bottom-0 z-40">
+    <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      
+      <!-- PREVIOUS BUTTON -->
+      <button onclick="prevPage()" id="prevBtn" class="w-full sm:w-auto px-5 py-2 rounded-xl bg-slate-800 hover:bg-amber-600 hover:text-slate-950 font-medium text-sm text-amber-200 transition flex items-center justify-center gap-2 border border-amber-500/20">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Previous</span>
+      </button>
+
+      <!-- PAGE SLIDER & NUMBERS -->
+      <div class="flex items-center gap-3 w-full sm:w-auto max-w-xs px-2">
+        <span class="text-xs text-amber-400/80 font-mono" id="currentPageDisplay">Page 1</span>
+        <input type="range" id="pageSlider" min="1" max="15" value="1" oninput="jumpToPage(this.value)" class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-amber-500">
+        <span class="text-xs text-amber-400/80 font-mono" id="totalPagesDisplay">15</span>
+      </div>
+
+      <!-- NEXT BUTTON -->
+      <button onclick="nextPage()" id="nextBtn" class="w-full sm:w-auto px-6 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-amber-600/20">
+        <span>Next</span>
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </button>
+
+    </div>
+  </footer>
+
+  <!-- TABLE OF CONTENTS MODAL -->
+  <div id="gridModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-amber-500/30 rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+      
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2 text-amber-300 font-display font-bold text-lg">
+          <i data-lucide="book" class="w-5 h-5 text-amber-500"></i>
+          <span>The Balance — Table of Contents</span>
+        </div>
+        <button onclick="toggleGridModal()" class="text-slate-400 hover:text-amber-300 p-1">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4" id="gridPageThumbnails">
+        <!-- Thumbnails populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- AUDIO SETTINGS MODAL -->
+  <div id="audioSettingsModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-amber-500/30 rounded-2xl max-w-md w-full p-6 shadow-2xl text-amber-100">
+      
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
+        <h3 class="font-display font-bold text-lg text-amber-300 flex items-center gap-2">
+          <i data-lucide="sliders" class="w-5 h-5"></i>
+          <span>Audio & Narration Settings</span>
+        </h3>
+        <button onclick="toggleAudioSettingsModal()" class="text-slate-400 hover:text-amber-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-5 text-sm">
+        <!-- Narrator Info -->
+        <div class="p-3 rounded-xl bg-amber-950/40 border border-amber-800/40 flex items-center gap-3">
+          <div class="p-2 bg-amber-500/20 text-amber-400 rounded-lg">
+            <i data-lucide="user-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="font-semibold text-amber-200">Narrated by Shahir Anuar</div>
+            <div class="text-xs text-amber-400/70">Voice playback for kids bedtime reading</div>
+          </div>
+        </div>
+
+        <!-- Speed control -->
+        <div>
+          <label class="block text-xs font-medium text-amber-300/80 mb-2">Narration Speed</label>
+          <div class="flex gap-2">
+            <button onclick="setNarrationSpeed(0.8)" class="speed-btn flex-1 py-1.5 rounded-lg border border-slate-700 bg-slate-800 text-xs hover:border-amber-500">0.8x (Slow)</button>
+            <button onclick="setNarrationSpeed(1.0)" class="speed-btn active flex-1 py-1.5 rounded-lg border border-amber-500 bg-amber-600 text-slate-950 font-bold text-xs">1.0x (Normal)</button>
+            <button onclick="setNarrationSpeed(1.2)" class="speed-btn flex-1 py-1.5 rounded-lg border border-slate-700 bg-slate-800 text-xs hover:border-amber-500">1.2x (Fast)</button>
+          </div>
+        </div>
+
+        <!-- Auto-Turn Page Switch -->
+        <div class="flex items-center justify-between py-2 border-t border-slate-800">
+          <div>
+            <div class="font-medium">Auto Turn Page</div>
+            <div class="text-xs text-slate-400">Advance to next page when audio finishes</div>
+          </div>
+          <input type="checkbox" id="autoTurnToggle" checked class="w-5 h-5 accent-amber-500 rounded cursor-pointer">
+        </div>
+
+        <!-- Auto-Play Narration on Turn -->
+        <div class="flex items-center justify-between py-2 border-t border-slate-800">
+          <div>
+            <div class="font-medium">Auto Play Narration</div>
+            <div class="text-xs text-slate-400">Start narration immediately on page turn</div>
+          </div>
+          <input type="checkbox" id="autoPlayNarrationToggle" class="w-5 h-5 accent-amber-500 rounded cursor-pointer">
+        </div>
+      </div>
+
+      <button onclick="toggleAudioSettingsModal()" class="w-full mt-6 py-2.5 rounded-xl bg-amber-600 text-slate-950 font-bold text-sm hover:bg-amber-500 transition">
+        Apply Settings
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Helper function to render image container with SVG fallback if local file fails in live iframe
+    function renderImageBlock(primarySrc, secondarySrc, fallbackSvg, captionText) {
+      return `
+        <div class="h-full flex flex-col items-center justify-center p-1 chapter-img-container relative w-full overflow-hidden">
+          <img src="${primarySrc}" alt="${captionText}" class="w-full h-auto max-h-[62vh] object-contain rounded-xl shadow-md border border-amber-900/10" 
+               onerror="this.onerror=null; if('${secondarySrc}') { this.src='${secondarySrc}'; } else { this.style.display='none'; this.nextElementSibling.style.display='flex'; }"/>
+          <div class="hidden w-full h-full min-h-[300px] max-h-[60vh] rounded-xl overflow-hidden border border-amber-900/20 shadow flex-col items-center justify-center bg-slate-900/90 p-2">
+            ${fallbackSvg}
+          </div>
+          <span class="text-xs text-amber-800 font-serif italic mt-2">${captionText}</span>
+        </div>
+      `;
+    }
+
+    // --- STORY CONTENT DATA WITH VERBATIM TEXT FROM THE BALANCE PDF ---
+    const bookPages = [
+      {
+        id: 1,
+        title: "Cover Page",
+        type: "cover",
+        leftHtml: renderImageBlock('Cover_3.png','',`<svg></svg>`,'Cover') , rightHtml: renderImageBlock('Title.png','',`<svg></svg>`,'Title'),
+        audioText: "The Balance. A Story About Falling, Returning, and Beginning Again. Written by Shahir Anuar. Indeed, Allah loves those who constantly repent and loves those who purify themselves. Surah Al-Baqarah, verse 222."
+      },
+      {
+        id: 2,
+        title: "Dedication & Note to Parents",
+        type: "meta",
+        leftHtml: renderImageBlock('Copyright.png','',`<svg></svg>`,'Copyright') , rightHtml: renderImageBlock('Dedication.png','',`<svg></svg>`,'Dedication'),
+        audioText: "For My Children: Aleena, Shaheem, Aleesa, Shahraan. Allah takes an oath by the sun, the night, the day, the sky, the earth, and by the soul and its struggles. He makes us understand that life is a cycle — darkness comes, light returns. We will get dirty, we will fall, but the ones who cleanse themselves and keep on cleansing, little by little, those are the successful."
+      },
+      {
+        id: 3,
+        title: "Chapter 1: The Cluttered Room",
+        type: "story",
+        leftHtml: renderImageBlock(
+          'Chapter 1_2.png', 'Chapter 1.png',
+          `<svg viewBox="0 0 300 220" class="w-full h-full"><rect width="300" height="220" fill="#f4ebd9"/><rect x="20" y="20" width="60" height="80" fill="#e2f1f8" stroke="#8c6d53" stroke-width="4"/><rect x="190" y="10" width="100" height="180" fill="#6b4c35"/><rect x="100" y="130" width="110" height="60" rx="6" fill="#3b2d22"/><circle cx="150" cy="115" r="14" fill="#d97706"/><path d="M138 129 L162 129 L158 160 L142 160 Z" fill="#1e3a8a"/></svg>`,
+          'Illustration — Chapter 1'
+        ),
+        rightHtml: `
+          <div class="h-full flex flex-col justify-between p-2">
+            <div>
+              <div class="text-xs font-display font-bold text-amber-700 tracking-wider mb-2">CHAPTER ONE</div>
+              <p class="font-serif text-slate-800 text-sm sm:text-base leading-relaxed first-letter:text-4xl first-letter:font-bold first-letter:text-amber-700 first-letter:float-left first-letter:mr-2">
+                Zayd woke up to a room that felt like a tangled reflection of his own mind: cluttered, noisy, and chaotic. Unfinished sketches were scattered across his desk like abandoned dreams, and a half-read book lay facedown on the rug.
+              </p>
+              <p class="font-serif text-slate-800 text-sm sm:text-base leading-relaxed mt-4">
+                At twelve, Zayd often felt like he was running a race where the finish line kept moving. Every half-started project felt like a promise he couldn't keep.
+              </p>
+            </div>
+            <div class="text-right text-xs font-bold text-amber-800 font-mono">Page 1</div>
+          </div>
+        `,
+        audioText: "Zayd woke up to a room that felt like a tangled reflection of his own mind: cluttered, noisy, and chaotic. Unfinished sketches were scattered across his desk like abandoned dreams, and a half-read book lay facedown on the rug. At twelve, Zayd often felt like he was running a race where the finish line kept moving. Every half-started project felt like a promise he couldn't keep."
+      },
+      {
+        id: 4,
+        title: "Chapter 2: The Spilled Milk",
+        type: "story",
+        leftHtml: renderImageBlock(
+          'Chapter 2_2.png', 'Chapter 2.png',
+          `<svg viewBox="0 0 300 220" class="w-full h-full"><rect width="300" height="220" fill="#f5f0e6"/><rect x="0" y="110" width="300" height="110" fill="#d1d5db"/><ellipse cx="150" cy="195" rx="80" ry="20" fill="#ffffff"/><circle cx="150" cy="55" r="14" fill="#d97706"/><rect x="138" y="69" width="24" height="45" fill="#1e3a8a"/></svg>`,
+          'Illustration — Chapter 2'
+        ),
+        rightHtml: `
+          <div class="h-full flex flex-col justify-between p-2">
+            <div>
+              <div class="text-xs font-display font-bold text-amber-700 tracking-wider mb-2">CHAPTER TWO</div>
+              <p class="font-serif text-slate-800 text-sm sm:text-base leading-relaxed">
+                Seeking a fresh start, Zayd headed to the kitchen to surprise his mother. He reached for the heavy milk carton, imagining a perfect stack of pancakes.
+              </p>
+              <p class="font-serif text-slate-800 text-sm sm:text-base leading-relaxed mt-4">
+                But as he turned, his grip slipped. A white wave crashed across the counter and onto the floor, followed by a snowy explosion of flour and broken eggs.
+              </p>
+              <p class="font-serif text-slate-800 text-sm sm:text-base leading-relaxed mt-4 italic text-amber-900">
+                Standing in the middle of the growing puddle, his heart sank. Even when he tried, he made a mess.
+              </p>
+            </div>
+            <div class="text-right text-xs font-bold text-amber-800 font-mono">Page 2</div>
+          </div>
+        `,
+        audioText: "Seeking a fresh start, Zayd headed to the kitchen to surprise his mother. He reached for the heavy milk carton, imagining a perfect stack of pancakes. But as he turned, his grip slipped. A white wave crashed across the counter and onto the floor, followed by a snowy explosion of flour and broken eggs. Standing in the middle of the growing puddle, his heart sank. Even when he tried, he made a mess."
+      },
+      {
+        id: 5,
+        title: "Chapter 3: Night Prayers & Tears",
+        type: "story",
+        leftHtml: renderImageBlock(
+          'Chapter 3_2.png', 'Chapter 3.png',
+          `<svg viewBox="0 0 300 220" class="w-full h-full"><rect width="300" height="220" fill="#0f172a"/><polygon points="90,180 190,180 170,210 110,210" fill="#047857"/><circle cx="140" cy="130" r="12" fill="#d97706"/><path d="M128 142 L152 142 L148 175 L132 175 Z" fill="#f8fafc"/></svg>`,
+          'Illustration — Chapter 3'
+        ),
+        rightHtml: `
+          <div class="h-full flex flex-col justify-between p-2">
+            <div>
+              <div class="text-xs font-display font-bold text-amber-700 tracking-wider mb-2">CHAPTER THREE</div>
+              <p class="font-serif text-slate-800 text-sm sm:text-base leading-relaxed">
+                That night, the silence of the house felt heavy and suffocating. Zayd sat on his bed long after the evening prayer ended. He felt a deep, gnawing guilt. He thought about the spilled milk, the messy room, and the prayers he sometimes rushed through.
+              </p>
+              <p class="font-serif text-slate-800 text-sm sm:text-base leading-relaxed mt-3 italic text-slate-700">
+                His voice, whispered into the dark, "Why can't I just be better? Does Allah only see me unworthy? Why do I keep on stumbling?"
+              </p>
+              <p class="font-serif text-slate-800 text-sm sm:text-base leading-relaxed mt-3">
+                Tears rolled down his cheeks. But as he sat there, something inside him whispered back: <em>"I can start again."</em> He wiped his face, took a deep breath, and stood up. "Ya Allah," he said, turning to You, "guide me. Help me be better than I was yesterday." He stood in Qiyam, pouring his heart out to Allah, asking for strength, forgiveness, and guidance.
+              </p>
+            </div>
+            <div class="text-right text-xs font-bold text-amber-800 font-mono">Page 3</div>
+          </div>
+        `,
+        audioText: "That night, the silence of the house felt heavy and suffocating. Zayd sat on his bed long after the evening prayer ended. He felt a deep, gnawing guilt. He thought about the spilled milk, the messy room, and the prayers he sometimes rushed through. His voice, whispered into the dark, 'Why can't I just be better? Does Allah only see me unworthy? Why do I keep on stumbling?' Tears rolled down his cheeks. But as he sat there, something inside him whispered back: 'I can start again.' He wiped his face, took a deep breath, and stood up. 'Ya Allah,' he said, 'guide me. Help me be better than I was yesterday.' He stood in Qiyam, pouring his heart out to Allah."
+      },
+      {
+        id: 6,
+        title: "Chapter 4: A Father's Presence",
+        type: "story",
+        leftHtml: renderImageBlock(
+          'Chapter 4_2.png', 'Chapter 4.png',
+          `<svg viewBox="0 0 300 220" class="w-full h-full"><rect width="300" height="220" fill="#0f172a"/><polygon points="80,20 300,60 300,220 80,200" fill="#fbbf24" opacity="0.15"/><circle cx="65" cy="65" r="14" fill="#d97706"/><path d="M52 79 L78 79 L75 160 L55 160 Z" fill="#047857"/></svg>`,
+          'Illustration — Chapter 4'
+        ),
+        rightHtml: `
+          <div class="h-full flex flex-col justify-between p-2">
+            <div>
+              <div class="text-xs font-display font-bold text-amber-700 tracking-wider mb-2">CHAPTER FOUR</div>
+              <p class="font-serif text-slate-800 text-sm sm:text-base leading-relaxed">
+                The door creaked open, and a soft light spilled in. It was Khalid, Zayd's father.
+              </p>
+              <p class="font-serif text-slate-800 text-sm sm:text-base leading-relaxed mt-4">
+                He didn't ask what was wrong or tell Zayd to go to bed. Instead, he walked over and sat down on the rug beside his son.
+              </p>
+              <p class="font-serif text-slate-800 text-sm sm:text-base leading-relaxed mt-4">
+                Khalid's presence was like a warm blanket, steady and calm. He waited until Zayd's breathing finally slowed before he spoke, his voice a gentle murmur in the still night air.
+              </p>
+            </div>
+            <div class="text-right text-xs font-bold text-amber-800 font-mono">Page 4</div>
+          </div>
+        `,
+        audioText: "The door creaked open, and a soft light spilled in. It was Khalid, Zayd's father. He didn't ask what was wrong or tell Zayd to go to bed. Instead, he walked over and sat down on the rug beside his son. Khalid's presence was like a warm blanket, steady and calm. He waited until Zayd's breathing finally slowed before he spoke, his voice a gentle murmur in the still night air."
+      },
+      {
+        id: 7,
+        title: "Chapter 5: Mistakes vs Failure",
+        type: "story",
+        leftHtml: renderImageBlock(
+          'Chapter 5.png', '',
+          `<svg viewBox="0 0 300 220" class="w-full h-full"><rect width="300" height="220" fill="#1c1917"/><circle cx="100" cy="100" r="16" fill="#d97706"/><path d="M84 116 L116 116 L110 165 L90 165 Z" fill="#047857"/><circle cx="200" cy="115" r="13" fill="#d97706"/><path d="M187 128 L213 128 L208 165 L192 165 Z" fill="#1e3a8a"/></svg>`,
+          'Illustration — Chapter 5'
+        ),
+        rightHtml: `
+          <div class="h-full flex flex-col justify-between p-2">
+            <div>
+              <div class="text-xs font-display font-bold text-amber-700 tracking-wider mb-2">CHAPTER FIVE</div>
+              <p class="font-serif text-slate-800 text-xs sm:text-sm leading-relaxed">
+                "Do you know the difference between a mistake and a failure, Zayd?" Khalid asked softly. "Iblis made a mistake, but his real downfall was pride; he let his error define him and turned away. But the beloved servants of Allah are not those who never fall. They are the ones who, every time they stumble, use the ground to push themselves back up. Perfection is for Allah. For us, beauty is in returning."
+              </p>
+              <p class="font-serif text-slate-800 text-xs sm:text-sm leading-relaxed mt-3">
+                Zayd listened closely, his heart feeling lighter with every word. Khalid smiled and added, "So don't stay in the dark of your thoughts. Turn to Allah, learn, grow, and keep trying. He sees every step, every effort, and every heartfelt dua."
+              </p>
+              <p class="font-serif text-slate-800 text-xs sm:text-sm leading-relaxed mt-3 font-semibold text-amber-900">
+                Zayd nodded, a small but genuine smile appearing. He felt hope begin to bloom in his heart.
+              </p>
+            </div>
+            <div class="text-right text-xs font-bold text-amber-800 font-mono">Page 5</div>
+          </div>
+        `,
+        audioText: "Do you know the difference between a mistake and a failure, Zayd? Khalid asked softly. Iblis made a mistake, but his real downfall was pride; he let his error define him and turned away. But the beloved servants of Allah are not those who never fall. They are the ones who, every time they stumble, use the ground to push themselves back up. Perfection is for Allah. For us, beauty is in returning. Zayd listened closely, his heart feeling lighter with every word. Khalid smiled and added, So don't stay in the dark of your thoughts. Turn to Allah, learn, grow, and keep trying. He sees every step, every effort, and every heartfelt dua."
+      },
+      {
+        id: 8,
+        title: "Chapter 6: Reaching for Light",
+        type: "story",
+        leftHtml: renderImageBlock(
+          'Chapter 6.png', '',
+          `<svg viewBox="0 0 300 220" class="w-full h-full"><rect width="300" height="220" fill="#0b132b"/><rect x="120" y="150" width="50" height="40" fill="#b45309" rx="3"/><path d="M145 150 Q 155 120 170 100" stroke="#22c55e" stroke-width="4" fill="none"/></svg>`,
+          'Illustration — Chapter 6'
+        ),
+        rightHtml: `
+          <div class="h-full flex flex-col justify-between p-2">
+            <div>
+              <div class="text-xs font-display font-bold text-amber-700 tracking-wider mb-2">CHAPTER SIX</div>
+              <p class="font-serif text-slate-800 text-sm sm:text-base leading-relaxed">
+                Khalid pointed to a small potted plant on the windowsill, struggling toward the moonlight. "Look at this plant," he said. "It doesn't grow in a perfectly straight line. It twists and bends, and sometimes it loses a leaf. But the struggle to reach for the light is the proof that it is alive. Your messy thoughts and mistakes aren't signs of failure, Zayd. They are the growing pains of a living soul."
+              </p>
+              <p class="font-serif text-slate-800 text-sm sm:text-base leading-relaxed mt-3">
+                Zayd looked at the plant again. It wasn't perfect, but it was still trying. Just like him.
+              </p>
+              <p class="font-serif text-slate-800 text-sm sm:text-base leading-relaxed mt-3 italic text-amber-900">
+                He felt something shift inside — a tiny spark of hope, soft but real.
+              </p>
+            </div>
+            <div class="text-right text-xs font-bold text-amber-800 font-mono">Page 6</div>
+          </div>
+        `,
+        audioText: "Khalid pointed to a small potted plant on the windowsill, struggling toward the moonlight. Look at this plant, he said. It doesn't grow in a perfectly straight line. It twists and bends, and sometimes it loses a leaf. But the struggle to reach for the light is the proof that it is alive. Your messy thoughts and mistakes aren't signs of failure, Zayd. They are the growing pains of a living soul. Zayd looked at the plant again. It wasn't perfect, but it was still trying. Just like him."
+      },
+      {
+        id: 9,
+        title: "Chapter 7: Beginning Small",
+        type: "story",
+        leftHtml: renderImageBlock(
+          'Chapter 7.png', '',
+          `<svg viewBox="0 0 300 220" class="w-full h-full"><rect width="300" height="220" fill="#fef3c7"/><rect x="20" y="20" width="90" height="180" fill="#78350f"/><circle cx="160" cy="100" r="14" fill="#d97706"/><path d="M148 114 L172 114 L168 160 L152 160 Z" fill="#1d4ed8"/></svg>`,
+          'Illustration — Chapter 7'
+        ),
+        rightHtml: `
+          <div class="h-full flex flex-col justify-between p-2">
+            <div>
+              <div class="text-xs font-display font-bold text-amber-700 tracking-wider mb-2">CHAPTER SEVEN</div>
+              <p class="font-serif text-slate-800 text-xs sm:text-sm leading-relaxed">
+                The next morning, Zayd didn't try to fix everything at once. He started small. He picked up the books from his floor and stacked them neatly on the shelf. As he worked, he realized that his "messy" thoughts were often where his best drawings came from. He wasn't broken; he was just in progress. He realized that his unique way of seeing the world was a gift that simply needed balance.
+              </p>
+              <p class="font-serif text-slate-800 text-xs sm:text-sm leading-relaxed mt-3">
+                He made his bed, opened the window, and let the fresh air in. He took a deep breath and smiled.
+              </p>
+              <p class="font-serif text-amber-900 font-semibold text-xs sm:text-sm mt-3">
+                Today, he would keep trying — one small step at a time.
+              </p>
+            </div>
+            <div class="text-right text-xs font-bold text-amber-800 font-mono">Page 7</div>
+          </div>
+        `,
+        audioText: "The next morning, Zayd didn't try to fix everything at once. He started small. He picked up the books from his floor and stacked them neatly on the shelf. As he worked, he realized that his messy thoughts were often where his best drawings came from. He wasn't broken; he was just in progress. He realized that his unique way of seeing the world was a gift that simply needed balance. Today, he would keep trying — one small step at a time."
+      },
+      {
+        id: 10,
+        title: "Chapter 8: The Sun and The Moon",
+        type: "story",
+        leftHtml: renderImageBlock(
+          'Chapter 8.png', '',
+          `<svg viewBox="0 0 300 220" class="w-full h-full"><rect width="300" height="220" fill="#312e81"/><circle cx="150" cy="150" r="45" fill="#fef08a"/><circle cx="120" cy="110" r="14" fill="#292524"/><circle cx="170" cy="130" r="11" fill="#292524"/></svg>`,
+          'Illustration — Chapter 8'
+        ),
+        rightHtml: `
+          <div class="h-full flex flex-col justify-between p-2">
+            <div>
+              <div class="text-xs font-display font-bold text-amber-700 tracking-wider mb-2">CHAPTER EIGHT</div>
+              <p class="font-serif text-slate-800 text-xs sm:text-sm leading-relaxed">
+                Khalid joined him by the window as the first hint of dawn colored the sky. "See the moon and the sun?" Khalid asked. "The sun and moon take turns and never compete; they each have their time. When night comes, the sun doesn't panic or worry that it has failed. It doesn't disappear forever. It simply waits for its moment and returns. We must learn to be the same with our own light."
+              </p>
+              <p class="font-serif text-slate-800 text-xs sm:text-sm leading-relaxed mt-2">
+                Zayd looked at the horizon, watching the sun rise a little higher, spilling gold across the sky. He understood. Allah gives every day a new chance. What matters is not perfection, but the sincerity to keep trying.
+              </p>
+              <p class="font-serif text-amber-900 font-bold text-xs sm:text-sm mt-2">
+                He turned to his father and smiled. "JazakAllah khair, Abbu."
+              </p>
+              <p class="font-serif text-slate-800 italic text-xs sm:text-sm mt-1">
+                Khalid ruffled his hair. "I'm proud of you, my son."
+              </p>
+            </div>
+            <div class="text-right text-xs font-bold text-amber-800 font-mono">Page 8</div>
+          </div>
+        `,
+        audioText: "Khalid joined him by the window as the first hint of dawn colored the sky. See the moon and the sun? Khalid asked. The sun and moon take turns and never compete; they each have their time. When night comes, the sun doesn't panic or worry that it has failed. It simply waits for its moment and returns. We must learn to be the same with our own light. Zayd looked at the horizon, watching the sun rise a little higher. He understood. Allah gives every day a new chance."
+      },
+      {
+        id: 11,
+        title: "Chapter 9: Beginning Again",
+        type: "story",
+        leftHtml: renderImageBlock(
+          'Chapter 9.png', '',
+          `<svg viewBox="0 0 300 220" class="w-full h-full"><rect width="300" height="220" fill="#fffbeb"/><rect x="40" y="140" width="220" height="80" fill="#b45309"/><circle cx="150" cy="80" r="16" fill="#d97706"/></svg>`,
+          'Illustration — Chapter 9'
+        ),
+        rightHtml: `
+          <div class="h-full flex flex-col justify-between p-2">
+            <div>
+              <div class="text-xs font-display font-bold text-amber-700 tracking-wider mb-2">CHAPTER NINE</div>
+              <p class="font-serif text-slate-800 text-xs sm:text-sm leading-relaxed">
+                Zayd watched the light grow. He understood now that success was the process of cleansing the soul — the <em>Nafs</em> — over and over, just as the sun rises again and again. He didn't have to be perfect; he just had to keep returning.
+              </p>
+              <p class="font-serif text-slate-800 text-xs sm:text-sm leading-relaxed mt-2">
+                He picked up his sketchbook, not with the pressure to be great, but with the simple joy of beginning again. The sun would rise, and so would he.
+              </p>
+              <div class="my-3 p-2.5 bg-amber-50 rounded-xl border border-amber-300/50 text-center">
+                <p class="font-serif italic text-amber-950 text-xs">
+                  "Ya Allah, guide me, help me, and keep me on the path that pleases You."
+                </p>
+              </div>
+              <p class="font-serif text-amber-900 font-bold text-xs sm:text-sm text-center">
+                With a heart full of hope and a sketchbook full of dreams, Zayd took a deep breath... and began again.
+              </p>
+            </div>
+            <div class="text-right text-xs font-bold text-amber-800 font-mono">Page 9</div>
+          </div>
+        `,
+        audioText: "Zayd watched the light grow. He understood now that success was the process of cleansing the soul — the Nafs — over and over, just as the sun rises again and again. He didn't have to be perfect; he just had to keep returning. He picked up his sketchbook, not with the pressure to be great, but with the simple joy of beginning again. He whispered a small dua: Ya Allah, guide me, help me, and keep me on the path that pleases You. With a heart full of hope and a sketchbook full of dreams, Zayd took a deep breath... and began again."
+      },
+      {
+        id: 12,
+        title: "Chapter 10: The Daily Ascent (Epilogue)",
+        type: "epilogue",
+        leftHtml: `
+          <div class="h-full flex flex-col justify-center items-center p-2">
+            <div class="w-full h-64 sm:h-72 bg-gradient-to-br from-amber-900 via-amber-700 to-amber-950 rounded-2xl border border-amber-500/30 flex items-center justify-center relative overflow-hidden shadow-inner p-4">
+              <svg viewBox="0 0 300 220" class="w-full h-full">
+                <circle cx="150" cy="220" r="140" fill="#f59e0b" opacity="0.15"/>
+                <path d="M150 220 L150 0 M150 220 L20 40 M150 220 L280 40 M150 220 L0 120 M150 220 L300 120" stroke="#fde047" stroke-width="2" opacity="0.25"/>
+                <rect x="30" y="140" width="240" height="70" fill="#451a03" rx="4"/>
+                <rect x="40" y="110" width="80" height="35" fill="#fef3c7" stroke="#d97706" stroke-width="2" rx="3"/>
+                <polygon points="170,40 250,40 260,130 160,130" fill="#ffffff" stroke="#92400e" stroke-width="3"/>
+                <path d="M180 80 Q 210 50, 240 80 Q 210 110, 180 80 Z" fill="none" stroke="#d97706" stroke-width="3"/>
+                <circle cx="210" cy="80" r="8" fill="#f59e0b"/>
+                <circle cx="110" cy="85" r="15" fill="#d97706"/>
+                <path d="M95 72 C95 64 125 64 125 72 Z" fill="#18181b"/>
+                <path d="M96 100 L124 100 L120 142 L100 142 Z" fill="#1e3a8a"/>
+                <line x1="120" y1="105" x2="160" y2="90" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <span class="text-xs text-amber-800 font-serif italic mt-2">"True victory lies in the daily effort of returning"</span>
+          </div>
+        `,
+        rightHtml: `
+          <div class="h-full flex flex-col justify-between p-2">
+            <div>
+              <div class="text-xs font-display font-bold text-amber-700 tracking-wider mb-2">CHAPTER TEN • EPILOGUE</div>
+              <p class="font-serif text-slate-800 text-xs sm:text-sm leading-relaxed">
+                A month later, Zayd entered the regional young artists' exhibition. He poured weeks of devotion into an intricate calligraphy piece. On the day of the awards, third place was called, then second, then first... Zayd's name was not among them. He came last.
+              </p>
+              <p class="font-serif text-slate-800 text-xs sm:text-sm leading-relaxed mt-2">
+                A heavy tightness pressed against his chest. But as he looked at his painting, Khalid's words echoed: <em>"The sun doesn't panic when night comes; it waits for its moment and returns."</em>
+              </p>
+              <p class="font-serif text-slate-800 text-xs sm:text-sm leading-relaxed mt-2 bg-amber-50 p-2.5 rounded-lg border-l-2 border-amber-600">
+                Zayd smiled, took a deep breath, and made a warm dua. Instead of giving up, he established a daily routine. Every afternoon after Asr, he sat at his desk to practice, sketch, and refine his craft. Day by day, month by month, he grew stronger — discovering that true success is not a trophy, but the faithful daily habit of rising again.
+              </p>
+            </div>
+            <div class="text-right text-xs font-bold text-amber-800 font-mono">Page 10</div>
+          </div>
+        `,
+        audioText: "Chapter Ten: The Daily Ascent. A month later, Zayd entered the regional young artists exhibition. He poured weeks of devotion into an intricate calligraphy piece. On the day of the awards, third place was called, then second, then first... Zayd's name was not among them. He came last. A heavy tightness pressed against his chest. But as he looked at his painting, Khalid's words echoed: The sun doesn't panic when night comes; it waits for its moment and returns. Zayd smiled, took a deep breath, and made a warm dua. Instead of giving up, he established a daily routine. Every afternoon after Asr, he sat at his desk to practice, sketch, and refine his craft. Day by day, month by month, he grew stronger — discovering that true success is not a trophy, but the faithful daily habit of rising again."
+      },
+      {
+        id: 13,
+        title: "A Prayer for New Beginnings",
+        type: "dua",
+        leftHtml: renderImageBlock('Final Dua.png','',`<svg></svg>`,'Final Dua') , rightHtml: ``,
+        audioText: "A Prayer for Every New Beginning. In the Name of Allah, the Most Compassionate, the Most Merciful. O Allah, Purify our hearts as You purify the earth after the rain. When we stumble, grant us the courage to rise. When we forget, remind us. When we are afraid, fill us with hope. When we become proud, return us to humility. Help us to seek Your forgiveness often, to keep trying with sincerity, and to remember that every sunrise is another gift from You to begin again. Ameen."
+      },
+      {
+        id: 14,
+        title: "About the Author",
+        type: "author",
+        leftHtml: renderImageBlock('About the Author.png','',`<svg></svg>`,'About') , rightHtml: ``,
+        audioText: "About the Author. Shahir Anuar is a Malaysian pharmacist, innovator, and author who is passionate about nurturing young hearts through stories rooted in faith, hope, and compassion. Every sunrise is a reminder that, by Allah's mercy, we can begin again."
+      },
+      {
+        id: 15,
+        title: "Back Cover",
+        type: "backcover",
+        leftHtml: renderImageBlock('Back Cover.png','',`<svg></svg>`,'Back Cover') , rightHtml: ``,
+        audioText: "The Balance. Stories that heal. Values that stay. Thank you for reading."
+      }
+    ];
+
+    // --- STREAMING_CHUNK:Initializing application state and event listeners... ---
+    let currentPageIndex = 0;
+    let isSpreadView = true;
+    let isPlayingAudio = false;
+    let speechUtterance = null;
+    let narrationSpeed = 1.0;
+    let isBgMusicPlaying = false;
+    let audioContext = null;
+    let bgOscillator = null;
+
+    window.onload = function() {
+      lucide.createIcons();
+      renderPage();
+      populateGridThumbnails();
+      setupKeyboardNav();
+    };
+
+    function renderPage() {
+      const pageData = bookPages[currentPageIndex];
+      const leftContainer = document.getElementById('leftPage');
+      const rightContainer = document.getElementById('rightPage');
+      const bookSpread = document.getElementById('bookSpread');
+
+      // Update Slider & Page Indicators
+      document.getElementById('pageSlider').value = currentPageIndex + 1;
+      document.getElementById('currentPageDisplay').innerText = `Page ${currentPageIndex + 1}`;
+      document.getElementById('totalPagesDisplay').innerText = bookPages.length;
+
+      // Apply turn animation
+      bookSpread.classList.remove('page-turn-anim');
+      void bookSpread.offsetWidth; // trigger reflow
+      bookSpread.classList.add('page-turn-anim');
+
+      // Populate content
+      leftContainer.innerHTML = pageData.leftHtml;
+      rightContainer.innerHTML = pageData.rightHtml;
+
+      // Re-initialize Lucide icons inside dynamic content
+      lucide.createIcons();
+
+      // Handle audio auto-play if enabled
+      if (isPlayingAudio) {
+        stopAudioNarration();
+        speakPageText();
+      } else if (document.getElementById('autoPlayNarrationToggle')?.checked) {
+        speakPageText();
+      }
+    }
+
+    // --- STREAMING_CHUNK:Implementing navigation logic and audio playback... ---
+    function nextPage() {
+      if (currentPageIndex < bookPages.length - 1) {
+        currentPageIndex++;
+        renderPage();
+      }
+    }
+
+    function prevPage() {
+      if (currentPageIndex > 0) {
+        currentPageIndex--;
+        renderPage();
+      }
+    }
+
+    function jumpToPage(pageNum) {
+      const idx = parseInt(pageNum) - 1;
+      if (idx >= 0 && idx < bookPages.length) {
+        currentPageIndex = idx;
+        renderPage();
+        toggleGridModal(false);
+      }
+    }
+
+    function setupKeyboardNav() {
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === ' ') {
+          nextPage();
+        } else if (e.key === 'ArrowLeft') {
+          prevPage();
+        }
+      });
+    }
+
+    function toggleAudioNarration() {
+      if (isPlayingAudio) {
+        stopAudioNarration();
+      } else {
+        speakPageText();
+      }
+    }
+
+    function speakPageText() {
+      if (!('speechSynthesis' in window)) {
+        console.log("Audio narration not supported in browser window.");
+        return;
+      }
+
+      window.speechSynthesis.cancel(); // Reset queue
+
+      const pageData = bookPages[currentPageIndex];
+      speechUtterance = new SpeechSynthesisUtterance(pageData.audioText);
+      speechUtterance.rate = narrationSpeed;
+      speechUtterance.pitch = 1.0;
+
+      // Select male/natural English voice
+      const voices = window.speechSynthesis.getVoices();
+      const preferredVoice = voices.find(v => v.lang.includes('en') && (v.name.includes('Male') || v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Daniel')));
+      if (preferredVoice) {
+        speechUtterance.voice = preferredVoice;
+      }
+
+      speechUtterance.onstart = function() {
+        isPlayingAudio = true;
+        updateAudioBtnUI(true);
+      };
+
+      speechUtterance.onend = function() {
+        isPlayingAudio = false;
+        updateAudioBtnUI(false);
+
+        // Auto-turn page if toggled on
+        const autoTurn = document.getElementById('autoTurnToggle')?.checked;
+        if (autoTurn && currentPageIndex < bookPages.length - 1) {
+          setTimeout(() => {
+            nextPage();
+          }, 800);
+        }
+      };
+
+      speechUtterance.onerror = function() {
+        isPlayingAudio = false;
+        updateAudioBtnUI(false);
+      };
+
+      window.speechSynthesis.speak(speechUtterance);
+    }
+
+    function stopAudioNarration() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      isPlayingAudio = false;
+      updateAudioBtnUI(false);
+    }
+
+    function updateAudioBtnUI(playing) {
+      const btnText = document.getElementById('audioStatusText');
+      const icon = document.getElementById('playIcon');
+      if (playing) {
+        btnText.innerText = 'Pause';
+        icon.setAttribute('data-lucide', 'pause');
+      } else {
+        btnText.innerText = 'Listen';
+        icon.setAttribute('data-lucide', 'play');
+      }
+      lucide.createIcons();
+    }
+
+    function setNarrationSpeed(speed) {
+      narrationSpeed = speed;
+      document.querySelectorAll('.speed-btn').forEach(b => {
+        b.classList.remove('bg-amber-600', 'text-slate-950', 'font-bold');
+        b.classList.add('bg-slate-800', 'text-amber-200');
+      });
+      if (event && event.target) {
+        event.target.classList.add('bg-amber-600', 'text-slate-950', 'font-bold');
+      }
+
+      if (isPlayingAudio) {
+        speakPageText();
+      }
+    }
+
+    // --- STREAMING_CHUNK:Synthesizing ambient background sound and UI modals... ---
+    function toggleBgMusic() {
+      if (isBgMusicPlaying) {
+        stopBgMusic();
+      } else {
+        startBgMusic();
+      }
+    }
+
+    function startBgMusic() {
+      try {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        bgOscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+
+        bgOscillator.type = 'sine';
+        bgOscillator.frequency.setValueAtTime(174, audioContext.currentTime);
+        gainNode.gain.setValueAtTime(0.02, audioContext.currentTime);
+
+        bgOscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+
+        bgOscillator.start();
+        isBgMusicPlaying = true;
+        document.getElementById('bgMusicIcon').classList.add('text-amber-400', 'opacity-100');
+      } catch (e) {
+        console.log("Audio Context failed");
+      }
+    }
+
+    function stopBgMusic() {
+      if (bgOscillator) {
+        bgOscillator.stop();
+        bgOscillator.disconnect();
+      }
+      isBgMusicPlaying = false;
+      document.getElementById('bgMusicIcon').classList.remove('text-amber-400', 'opacity-100');
+    }
+
+    function toggleBookSpread() {
+      isSpreadView = !isSpreadView;
+      const leftPage = document.getElementById('leftPage');
+      const spine = document.getElementById('bookSpine');
+
+      if (isSpreadView) {
+        leftPage.classList.remove('hidden');
+        spine.classList.remove('hidden');
+      } else {
+        leftPage.classList.add('hidden');
+        spine.classList.add('hidden');
+      }
+    }
+
+    function toggleGridModal(show) {
+      const modal = document.getElementById('gridModal');
+      if (show === undefined) {
+        modal.classList.toggle('hidden');
+      } else if (show) {
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function toggleAudioSettingsModal() {
+      document.getElementById('audioSettingsModal').classList.toggle('hidden');
+    }
+
+    function populateGridThumbnails() {
+      const container = document.getElementById('gridPageThumbnails');
+      container.innerHTML = '';
+
+      bookPages.forEach((page, idx) => {
+        const item = document.createElement('div');
+        item.className = 'cursor-pointer p-3 rounded-xl bg-slate-800 hover:bg-amber-900/40 border border-slate-700 hover:border-amber-500/50 transition flex flex-col justify-between text-left';
+        item.onclick = () => jumpToPage(idx + 1);
+
+        item.innerHTML = `
+          <div class="text-[10px] uppercase font-mono text-amber-500 mb-1">Page ${idx + 1}</div>
+          <div class="font-serif text-xs font-semibold text-amber-100 line-clamp-2">${page.title}</div>
+          <div class="text-[10px] text-slate-400 mt-2 italic">${page.type}</div>
+        `;
+        container.appendChild(item);
+      });
+    }
+  </script>
+</body>
+</html>
